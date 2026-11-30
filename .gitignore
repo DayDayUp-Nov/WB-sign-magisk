@@ -1,0 +1,26 @@
+# 成品刷入包：通过 GitHub Release 分发，不进仓库树
+*.zip
+release-artifacts/
+
+# 运行时数据与凭据（模块真机数据根目录 /data/adb/wbsign 的对应结构）
+accounts/*.json
+state/*.json
+flags/
+logs/
+*.err
+
+# 例外：mock 测试环境里的都是假账号假 token，需要随源码保留
+!tests/wbmock143/data/accounts/*.json
+!tests/wbmock143/data/state/*.json
+!tests/wbmock143/data/logs/
+
+# 本地开发与系统文件
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.swp
+
+# 交接过程文件（不随源码公开）
+HANDOFF.md
+工作日志*.md

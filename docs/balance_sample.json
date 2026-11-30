@@ -1,0 +1,74 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "requestId": "00000000-0000-0000-0000-000000000000",
+  "data": {
+    "Packages": [
+      {
+        "PackageCode": "SAMPLE_CODE_007",
+        "CycleTotalCapacity": "3615",
+        "CycleRemainCapacity": "860.3300051",
+        "CycleUsedCapacity": "2754.6699949",
+        "CycleFrozenCapacity": "0",
+        "CapacityUnit": "credits",
+        "TotalCount": 69
+      },
+      {
+        "PackageCode": "SAMPLE_CODE_008",
+        "CycleTotalCapacity": "500",
+        "CycleRemainCapacity": "0",
+        "CycleUsedCapacity": "500",
+        "CycleFrozenCapacity": "0",
+        "CapacityUnit": "credits",
+        "TotalCount": 1
+      }
+    ],
+    "TotalCredits": "860.3300051",
+    "SubscriptionPackageCode": "",
+    "SubscriptionPackageName": "示例套餐",
+    "IsPaidUser": false,
+    "IsProtectedPriceUser": false,
+    "CreditGroups": [
+      {
+        "Kind": "plan_base",
+        "Name": "套餐基础积分",
+        "CycleTotalCapacity": "500",
+        "CycleRemainCapacity": "0",
+        "CycleUsedCapacity": "500",
+        "CycleFrozenCapacity": "0",
+        "CapacityUnit": "credits",
+        "TotalCount": 1
+      },
+      {
+        "Kind": "plan_bonus",
+        "Name": "套餐赠送积分",
+        "CycleTotalCapacity": "0",
+        "CycleRemainCapacity": "0",
+        "CycleUsedCapacity": "0",
+        "CycleFrozenCapacity": "0",
+        "CapacityUnit": "credits",
+        "TotalCount": 0
+      },
+      {
+        "Kind": "addon",
+        "Name": "购买积分",
+        "CycleTotalCapacity": "0",
+        "CycleRemainCapacity": "0",
+        "CycleUsedCapacity": "0",
+        "CycleFrozenCapacity": "0",
+        "CapacityUnit": "credits",
+        "TotalCount": 0
+      },
+      {
+        "Kind": "benefit",
+        "Name": "平台奖励积分",
+        "CycleTotalCapacity": "3615",
+        "CycleRemainCapacity": "860.3300051",
+        "CycleUsedCapacity": "2754.6699949",
+        "CycleFrozenCapacity": "0",
+        "CapacityUnit": "credits",
+        "TotalCount": 69
+      }
+    ]
+  }
+}

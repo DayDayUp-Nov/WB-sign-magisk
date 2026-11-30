@@ -1,0 +1,33 @@
+#!/bin/sh
+# v1.4.3 mock：余额走 get-user-resource-summary（无 /v2），返回带小数的 TotalCredits
+tok=''; url=''; acct=''
+for a in "$@"; do
+  case "$a" in
+    'Authorization: Bearer '*) tok=${a#'Authorization: Bearer '} ;;
+    'X-Account-Uid: '*) acct=${a#'X-Account-Uid: '} ;;
+    http*) url=$a ;;
+  esac
+done
+case "$tok" in
+  *sigBBB) n=2300; st=12; tc=30; cat='斜杠喵'; who='user-B'; lv=3; dn=3; rar='RR'; iid=20312713; bal=1234.56 ;;
+  *)       n=4100; st=41; tc=105; cat='龙焰喵'; who='user-A'; lv=2; dn=2; rar='SR'; iid=20656719; bal=3746.72 ;;
+esac
+case "$url" in
+  *get-user-resource-summary*)
+      # 余额接口：按 X-Account-Uid 返回不同真余额，验证按账号独立 + 小数
+      case "$acct" in
+        uidA) printf '{"code":0,"data":{"Packages":[{"CycleRemainCapacity":"860.3300051","TotalCount":69}],"TotalCredits":"3746.7200001","CreditGroups":[{"Kind":"plan_base","CycleRemainCapacity":"100.5"},{"Kind":"benefit","CycleRemainCapacity":"3646.22"}]}}' ;;
+        uidB) printf '{"code":0,"data":{"Packages":[{"CycleRemainCapacity":"1234.5600000","TotalCount":9}],"TotalCredits":"1234.5600000","CreditGroups":[{"Kind":"plan_base","CycleRemainCapacity":"234.56"}]}}' ;;
+        *)    printf '{"code":0,"data":{"TotalCredits":"%s"}}' "$bal" ;;
+      esac ;;
+  *checkin-activity-status*)
+      case "$url" in
+        *www.codebuddy.cn*) printf '{"code":0,"msg":"ok","requestId":"req%s","data":{"total_credits":%s,"streak_days":%s,"today_credit":%s,"daily_credit":100,"today_checked_in":true,"season":10}}' "$who" "$n" "$st" "$tc" ;;
+        *)                  printf '{"code":0,"msg":"ok","requestId":"pub%s","data":{"total_credits":9999,"streak_days":99,"today_credit":999,"daily_credit":100,"today_checked_in":true,"season":10}}' "$who" ;;
+      esac ;;
+  *growth/profile*)  printf '{"code":0,"msg":"ok","requestId":"p%s","data":{"completed":%s,"first_visit":false,"level":%s,"level_icon":"hg","level_name":"lv","max_level":false,"total":7}}' "$who" "$dn" "$lv" ;;
+  *buddy/info*)      printf '{"code":0,"msg":"ok","requestId":"b%s","data":{"instance_id":%s,"name":"%s","personality":"cool","rarity":"%s","poll_interval_seconds":300}}' "$who" "$iid" "$cat" "$rar" ;;
+  *travel/status*)   printf '{"code":0,"data":{"state":"idle","location":{"id":5,"name":"placeA"},"reward_credit":0,"daily_limit_reached":false,"server_now":100,"arrive_at":0}}' ;;
+  *travel/records*)  printf '{"code":0,"data":{"records":[]}}' ;;
+  *) printf '{"code":0,"data":{}}' ;;
+esac

@@ -1,0 +1,10 @@
+{
+  "checkin_enabled": true,
+  "travel_enabled": true,
+  "interval_seconds": 1800,
+  "checkin_time": "08:00",
+  "run_time": "08:00",
+  "cache_bust": false,
+  "checkin_domain": "www.codebuddy.cn",
+  "note": "每日 run_time 时间点执行一次，签到+猫猫旅行同轮完成；错过则开机补跑一次，当天只跑一轮。已签账号自动跳过；旅行先领后派，达每日上限自动停。账号在 WebUI 里通过官方 OAuth 扫码添加，凭据仅存本机。cache_bust：URL 缓存击穿开关，11-28 真机诊断已证伪缓存假设，默认 false（改 true 恢复旧行为）。checkin_domain：billing 状态接口域名，默认 www.codebuddy.cn（官方签到域）；改成 auto 即回到账号 OAuth 自带域名 www.workbuddy.cn，可一键回滚。"
+}

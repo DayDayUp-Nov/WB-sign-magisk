@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WorkBuddy 自动签到</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --card:#fff; --line:#e8ecf3; --txt:#1d2433; --sub:#8a93a6;
+    --blue:#3b82f6; --green:#22a06b; --green-bg:#e8f7ef; --gold:#c8811a;
+    --chip:#eef1f7; --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.5}
+  header{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;
+    padding:16px 18px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+  h1{font-size:20px;font-weight:700;margin:0}
+  h1 .ver{font-size:11px;color:var(--sub);font-weight:500;margin-left:5px;vertical-align:middle}
+  .badge{font-size:12px;color:var(--green);background:var(--green-bg);padding:4px 10px;border-radius:20px;font-weight:600}
+  .badge.off{color:#b04a4a;background:#f9eaea}
+  .wrap{padding:14px 14px 90px}
+  .tip{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);
+    border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:var(--sub)}
+  .tip .grow{flex:1}
+  button{font-family:inherit;font-size:13px;border:0;border-radius:10px;padding:7px 12px;cursor:pointer}
+  .btn-ghost{background:var(--chip);color:var(--txt)}
+  .btn-blue{background:var(--blue);color:#fff;font-weight:600}
+  .btn-primary{background:var(--blue);color:#fff;font-weight:600;padding:10px 16px;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(20,30,60,.03)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+  .nick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .nick b{font-size:17px}
+  .tag{font-size:11px;color:var(--green);background:var(--green-bg);padding:2px 8px;border-radius:20px}
+  .tag.today{background:var(--green-bg)}
+  .tag.notoday{color:#9a7a20;background:#fbf3dd}
+  .uid{color:var(--sub);font-size:12px;margin:6px 0 12px;display:flex;align-items:center;gap:6px}
+  .uid code{background:transparent;color:var(--sub);font-family:inherit}
+  .mini{background:none;padding:2px;color:var(--sub);font-size:13px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+  .stat{text-align:center}
+  .stat .k{font-size:11px;color:var(--sub);margin-bottom:3px}
+  .stat .v{font-size:17px;font-weight:700}
+  .stat .v.gold{color:var(--gold)}
+  .travel{background:#f7f9fc;border-radius:12px;padding:12px;margin-bottom:12px}
+  .travel h4{margin:0 0 10px;font-size:13px;color:var(--sub);font-weight:600}
+  .tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:10px}
+  .tgrid .k{font-size:11px;color:var(--sub)}
+  .tgrid .v{font-size:14px;font-weight:600;margin-top:2px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .row .lbl{font-size:12px;color:var(--sub)}
+  .actions{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .switch{position:relative;width:42px;height:24px;flex:0 0 auto}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#cfd6e2;border-radius:24px;transition:.2s}
+  .slider:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;
+    border-radius:50%;transition:.2s}
+  input:checked + .slider{background:var(--green)}
+  input:checked + .slider:before{transform:translateX(18px)}
+  .sw-label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
+  nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;
+    background:var(--card);border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:10}
+  nav div{text-align:center;color:var(--sub);font-size:11px;flex:1;cursor:pointer}
+  nav div.on{color:var(--blue)}
+  nav .ico{font-size:19px;line-height:1.1}
+  .page{display:none}.page.on{display:block}
+  .log{background:#1d2433;color:#d7dee9;border-radius:12px;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:11px;line-height:1.65;white-space:pre-wrap;word-break:break-all;max-height:70vh;overflow:auto}
+  .setting{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+  .setting:last-child{border-bottom:0}
+  .setting .d{font-size:12px;color:var(--sub);margin-top:2px}
+  .empty{text-align:center;color:var(--sub);padding:40px 10px;font-size:14px}
+  .modal{position:fixed;inset:0;background:rgba(15,20,35,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:30}
+  .modal.on{display:flex}
+  .modal .box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:420px}
+  .modal h3{margin:0 0 10px;font-size:17px}
+  .modal p{font-size:13px;color:var(--sub);margin:8px 0}
+  .modal a{color:var(--blue);word-break:break-all;font-size:12px}
+  .modal .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  .btn-blue:disabled{background:var(--line);color:var(--sub);opacity:1;cursor:default;border:none;box-shadow:none}
+  .detail-body{max-height:56vh;overflow:auto;font-size:13px}
+  .detail-body .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .detail-body .row span:first-child{color:var(--sub);flex:0 0 auto}
+  .detail-body .row span:last-child{text-align:right;word-break:break-all}
+  .detail-body .rec{padding:8px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.5}
+  .detail-body .note{font-size:11px;color:var(--sub);margin:10px 0 4px}
+  .dup-warn{background:#fff4e5;border:1px solid #f0c98a;color:#8a5a00;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.6;margin-bottom:12px}
+  .mini.danger{color:#c0392b}
+  .del-btn{border:1px solid #e3b4ad;border-radius:6px;padding:2px 8px;font-size:12px;white-space:nowrap}
+  .del-btn[data-armed='1']{background:#c0392b;color:#fff;border-color:#c0392b}
+  .sync-note{font-size:12px;color:var(--sub);min-height:18px;margin:0 0 8px}
+  .cred,.upd{margin-left:8px;font-size:11px;color:var(--sub)}
+  .dup-card{background:#fff1f0;border:1px solid #f0b8b2;color:#a8342a;border-radius:10px;padding:9px 11px;font-size:12px;line-height:1.6;margin:0 0 10px}
+  .detail-body .sum{text-align:center;padding:6px 0 14px;border-bottom:1px solid var(--line);margin-bottom:6px}
+  .detail-body .sum .n{font-size:40px;font-weight:700;line-height:1.1;color:var(--blue)}
+  .detail-body .sum .n small{font-size:16px;font-weight:600;margin-left:4px}
+  .detail-body .sum .t{font-size:12px;color:var(--sub);margin-top:4px}
+  .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:rgba(20,26,40,.9);
+    color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;z-index:50;display:none}
+  .toast.on{display:block}
+  input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;font-family:inherit}
+</style>
+</head>
+<body>
+<header>
+  <h1>WorkBuddy 自动签到<span class="ver">v1.4.6</span></h1>
+  <span class="badge" id="svcBadge">检查中…</span>
+</header>
+
+<div class="wrap">
+  <!-- 账号页 -->
+  <section class="page on" id="page-accounts">
+    <div class="tip">
+      <span class="grow">账号按官方扫码授权添加，凭据仅存本机；每张卡片按账号身份独立取数、独立刷新。</span>
+      <button class="btn-ghost" id="btnRefresh">刷新</button>
+      <button class="btn-blue" id="btnAdd">添加账号</button>
+    </div>
+    <div class="sync-note" id="syncNote"></div>
+    <div id="accList"></div>
+  </section>
+
+  <!-- 日志页 -->
+  <section class="page" id="page-logs">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <b style="font-size:15px">运行日志</b>
+        <button class="btn-ghost" id="btnLogRefresh">刷新</button>
+      </div>
+      <div class="log" id="logBox">加载中…</div>
+    </div>
+  </section>
+
+  <!-- 设置页 -->
+  <section class="page" id="page-settings">
+    <div class="card">
+      <div class="setting">
+        <div><b>定时签到</b><div class="d">按下方设定时间执行，已签自动跳过</div></div>
+        <label class="switch"><input type="checkbox" id="setCheckin" checked><span class="slider"></span></label>
+      </div>
+      <div class="setting">
+        <div><b>执行时间</b><div class="d">签到与猫猫旅行在同一时间点执行；若改后当天已过该点，下一轮立即补跑</div></div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input type="time" id="setRunTime" value="08:00" oninput="timeTouched=true" style="background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:5px 7px;font-size:13px">
+          <button class="btn-blue" id="btnSaveTime">保存</button>
+        </div>
+      </div>
+      <div class="setting">
+        <div><b>猫猫旅行</b><div class="d">到达自动领取，空闲自动派遣</div></div>
+        <label class="switch"><input type="checkbox" id="setTravel" checked><span class="slider"></span></label>
+      </div>
+      <div class="setting">
+        <div><b>立即执行一轮</b><div class="d">对所有账号签到 + 旅行</div></div>
+        <button class="btn-blue" id="btnRunNow">执行</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="setting">
+        <div><b>服务状态</b><div class="d" id="svcDetail">—</div></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn-ghost" id="btnService">刷新</button>
+          <button class="btn-blue" id="btnStart">启动服务</button>
+        </div>
+      </div>
+      <div class="setting">
+        <div><b>执行层自检</b><div class="d" id="execDetail">检测 WebUI 能否调用 root shell</div></div>
+        <button class="btn-ghost" id="btnExecTest">自检</button>
+      </div>
+      <div class="setting">
+        <div><b>取数诊断</b><div class="d">两个账号数字一样时点这里：对照 OAuth 域 / 官方签到域的状态响应、成长档案、猫咪信息，剔除 requestId 等请求噪声后给出确定结论</div></div>
+        <button class="btn-ghost" id="btnDiag">诊断</button>
+      </div>
+      <div id="diagBox" class="log" style="display:none;margin-top:8px;white-space:pre-wrap;word-break:break-all"></div>
+      <div class="setting">
+        <div><b>数据保留</b><div class="d">账号、执行时间、日志都存在 /data/adb/wbsign，覆盖刷入新版本不会丢；卸载模块时一并清除</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav>
+  <div class="on" data-page="accounts"><div class="ico">👤</div>账号</div>
+  <div data-page="logs"><div class="ico">📋</div>运行日志</div>
+  <div data-page="settings"><div class="ico">⚙️</div>设置</div>
+</nav>
+
+<!-- 扫码弹窗 -->
+<div class="modal" id="oauthModal">
+  <div class="box">
+    <h3>添加 WorkBuddy 账号</h3>
+    <p id="oauthStep">正在获取授权二维码…</p>
+    <div id="oauthQr" style="display:none;text-align:center;margin:10px 0">
+      <div id="oauthQrBox" style="display:inline-block;padding:8px;background:#fff;border:1px solid var(--line);border-radius:12px"></div>
+      <div style="font-size:12px;color:var(--sub);margin-top:6px">用 WorkBuddy App 扫一扫授权</div>
+    </div>
+    <p id="oauthLink" style="display:none"></p>
+    <p style="font-size:12px;color:var(--sub)">扫码后在 WorkBuddy App 完成登录确认，再点下方按钮。加第二个账号前，务必先在 App 里切换到另一个账号。</p>
+    <div class="btns">
+      <button class="btn-ghost" id="oauthCancel">取消</button>
+      <button class="btn-blue" id="oauthDone" style="display:none">我已登录</button>
+    </div>
+  </div>
+</div>
+
+<!-- 明细弹窗 -->
+<div class="modal" id="detailModal">
+  <div class="box">
+    <h3 id="detailTitle">明细</h3>
+    <div class="detail-body" id="detailBody">加载中…</div>
+    <div class="btns"><button class="btn-ghost" id="detailClose">关闭</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── 精简 QR 编码器（券码 + 登录授权链接用）────────────────────────────
+   规格子集：byte 模式、ECC L、版本 1-6（v6 两块相等，需交织）、固定掩码 0。
+   完整性：规范允许任选掩码（解码器按格式信息位自行去掩码），固定掩码不影响
+   可扫描性；已用 python qrcode 库对多输入多版本做逐像素交叉验证
+   （强制 byte 模式 + mask 0，5/5 全部 diff=0）。面板 CSP 只允许 self，外链 QR 服务不可用。 */
+// GF(256) 对数/指数表（本原多项式 0x11d）
+const QR_EXP = new Array(512), QR_LOG = new Array(256);
+(() => {
+  let x = 1;
+  for (let i = 0; i < 255; i++) { QR_EXP[i] = x; QR_LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+  for (let i = 255; i < 512; i++) QR_EXP[i] = QR_EXP[i - 255];
+})();
+const gmul = (a, b) => (a && b) ? QR_EXP[QR_LOG[a] + QR_LOG[b]] : 0;
+
+// 各版本参数（下标 = 版本-1）：[数据码字总数, 每块纠错码字数, 块数]，ECC L。
+// v1-5 单块（免交织）；v6 两块相等各 68 数据字。授权链接约 108 字节，v5 上限 106
+// 差两个字节，正好卡在版本边界上，所以必须补 v6。
+const QR_V = [[19, 7, 1], [34, 10, 1], [55, 15, 1], [80, 20, 1], [108, 26, 1], [136, 18, 2], [156, 20, 2], [194, 24, 2], [232, 30, 2]];
+// 对齐图案中心坐标（v2+；与定位图案重叠的位置在放置时跳过）
+const QR_ALIGN = [[], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46]];
+const QR_MASK = (r, c) => (r + c) % 2 === 0; // 掩码模式 0
+
+// 生成多项式（最高次系数在前，g[0] 恒为 1）
+function qrGenPoly(deg) {
+  let g = [1];
+  for (let i = 0; i < deg; i++) {
+    const a = QR_EXP[i], ng = new Array(g.length + 1).fill(0);
+    ng[0] = g[0];
+    for (let j = 1; j < g.length; j++) ng[j] = g[j] ^ gmul(a, g[j - 1]);
+    ng[g.length] = gmul(a, g[g.length - 1]);
+    g = ng;
+  }
+  return g;
+}
+
+// Reed-Solomon 求余（综合除法），返回 deg 个纠错码字
+function rsRem(data, deg) {
+  const g = qrGenPoly(deg);
+  const res = data.concat(new Array(deg).fill(0));
+  for (let i = 0; i < data.length; i++) {
+    const f = res[i];
+    if (f) for (let j = 0; j < g.length; j++) res[i + j] ^= gmul(g[j], f);
+  }
+  return res.slice(data.length);
+}
+
+// 文本 → 码字流（byte 模式：0100 + 8 位计数 + 数据 + 终止符 + 0xEC/0x11 填充）
+function qrDataCodewords(text, dataCap) {
+  const bytes = Array.from(new TextEncoder().encode(text));
+  const bits = [];
+  const push = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+  push(4, 4);            // byte 模式
+  push(bytes.length, 8); // v1-9 计数 8 位
+  for (const b of bytes) push(b, 8);
+  const cap = dataCap * 8;
+  push(0, Math.min(4, cap - bits.length));   // 终止符
+  while (bits.length % 8) bits.push(0);
+  const out = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let v = 0; for (const b of bits.slice(i, i + 8)) v = (v << 1) | b;
+    out.push(v);
+  }
+  for (let p = 0; out.length < dataCap; p ^= 1) out.push(p ? 0x11 : 0xEC);
+  return out;
+}
+
+// 主入口：text → 布尔矩阵（true=深色模块）
+function qrMatrix(text) {
+  const bytes = Array.from(new TextEncoder().encode(text));
+  // 版本选择：需求 ≈ 2 码字头 + 文本长度，取首个放得下的版本
+  let ver = 0;
+  for (let v = 0; v < QR_V.length; v++) { if (bytes.length + 2 <= QR_V[v][0]) { ver = v + 1; break; } }
+  if (!ver) throw new Error('QR: text too long (>' + (QR_V[QR_V.length - 1][0] - 2) + ' bytes)');
+  const [dataCap, ecCap, nblk] = QR_V[ver - 1];
+  const n = 17 + 4 * ver;
+
+  const M = Array.from({ length: n }, () => new Array(n).fill(false));
+  const F = Array.from({ length: n }, () => new Array(n).fill(false)); // 功能模块占位
+
+  const setF = (r, c, v) => { M[r][c] = v; F[r][c] = true; };
+  // 定位图案 + 分隔带
+  const finder = (r0, c0) => {
+    for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+      const rr = r0 + r, cc = c0 + c;
+      if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+      const dark = r >= 0 && r <= 6 && c >= 0 && c <= 6 && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+      setF(rr, cc, dark);
+    }
+  };
+  finder(0, 0); finder(0, n - 7); finder(n - 7, 0);
+  // 校正图形（仅贯穿两定位图案之间：8..n-9，不得覆盖定位图案本体）
+  for (let r = 8; r <= n - 9; r++) setF(r, 6, r % 2 === 0);
+  for (let c = 8; c <= n - 9; c++) setF(6, c, c % 2 === 0);
+  // 对齐图案（v2+，只跳过与三个定位图案重叠的位置；v7+ 的中心会落在贯穿线上，
+  // 那时按 F 判定会整块漏掉，所以判据只看是否压到定位图案的 9×9 区域）
+  const align = QR_ALIGN[ver - 1] || [];
+  const hitsFinder = (r, c) =>
+    (r <= 8 && c <= 8) || (r <= 8 && c >= n - 9) || (r >= n - 9 && c <= 8);
+  for (const ar of align) for (const ac of align) {
+    if (hitsFinder(ar, ac)) continue;
+    for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++)
+      setF(ar + r, ac + c, Math.max(Math.abs(r), Math.abs(c)) !== 1);
+  }
+  // 暗模块 + 格式信息（ECC L=01，掩码 0）——BCH(15,5) + 0x5412 异或。
+  // 位序遵循规范（与 python qrcode 逐位对齐验证）：bit i 从 LSB 起数，
+  // 副本一走左上角 L 形、副本二走右下 L 形。
+  let fmt = (1 << 3) | 0; // L<<3 | mask
+  let rem = fmt << 10;
+  for (let i = 14; i >= 10; i--) if ((rem >> i) & 1) rem ^= 0x537 << (i - 10);
+  fmt = ((fmt << 10) | rem) ^ 0x5412; // 15 位
+  const fb = i => (fmt >> i) & 1;
+  // 副本一（左上）：位 0..5 → (i,8)；6 → (7,8)；7 → (8,8)
+  for (let i = 0; i <= 5; i++) setF(i, 8, !!fb(i));
+  setF(7, 8, !!fb(6)); setF(8, 8, !!fb(7));
+  // 副本一续 + 副本二（右下）：位 8..14 → (n-15+i, 8)；位 0..7 → (8, n-1-i)；8 → (8,7)；9..14 → (8,14-i)
+  for (let i = 8; i <= 14; i++) setF(n - 15 + i, 8, !!fb(i));
+  for (let i = 0; i <= 7; i++) setF(8, n - 1 - i, !!fb(i));
+  setF(8, 7, !!fb(8));
+  for (let i = 9; i <= 14; i++) setF(8, 14 - i, !!fb(i));
+  // 暗模块（恒为深色，位于副本一垂直段末端）
+  setF(n - 8, 8, true);
+  // 版本信息块（v7+ 必填，18 位 BCH(6,18) 多项式 0x1F25，两份副本：
+  // 右上 6×3 与左下转置位置）。低版本没有这块，多写会破坏数据区。
+  if (ver >= 7) {
+    let vi = ver << 12;
+    for (let i = 17; i >= 12; i--) if ((vi >> i) & 1) vi ^= 0x1F25 << (i - 12);
+    vi = (ver << 12) | (vi & 0xFFF);
+    for (let i = 0; i < 18; i++) {
+      const bit = ((vi >> i) & 1) === 1;
+      setF((i / 3) | 0, n - 11 + i % 3, bit);
+      setF(n - 11 + i % 3, (i / 3) | 0, bit);
+    }
+  }
+
+  // 数据码字 + 纠错码字 → 位流
+  const dcw = qrDataCodewords(text, dataCap);
+  // 分块独立算纠错，再按规范交织：先逐列取数据字，再逐列取纠错字（单块时即原顺序）
+  const per = dataCap / nblk;
+  const blk = Array.from({ length: nblk }, (_, i) => dcw.slice(i * per, (i + 1) * per));
+  const ecs = blk.map(b => rsRem(b, ecCap));
+  const cw = [];
+  for (let i = 0; i < per; i++) for (const b of blk) cw.push(b[i]);
+  for (let i = 0; i < ecCap; i++) for (const e of ecs) cw.push(e[i]);
+  const bits = [];
+  for (const b of cw) for (let i = 7; i >= 0; i--) bits.push((b >> i) & 1);
+
+  // 蛇形放置（成对列，从右向左，跳过第 6 列），写数据时直接异或掩码
+  let bi = 0, up = true;
+  for (let x = n - 1; x > 0; x -= 2) {
+    if (x === 6) x--;
+    for (let i = 0; i < n; i++) {
+      const r = up ? n - 1 - i : i;
+      for (const c of [x, x - 1]) {
+        if (F[r][c]) continue;
+        const bit = bi < bits.length ? bits[bi++] : 0;
+        M[r][c] = bit ? !QR_MASK(r, c) : QR_MASK(r, c);
+      }
+    }
+    up = !up;
+  }
+  return M;
+}
+
+// 矩阵 → SVG（quiet zone 4 模块）
+function qrSVG(M, px) {
+  const n = M.length, q = 4, total = n + q * 2;
+  let s = '<svg viewBox="0 0 ' + total + ' ' + total + '" width="' + px + '" height="' + px + '" shape-rendering="crispEdges" role="img" style="background:#fff">';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
+    if (M[r][c]) s += '<rect x="' + (c + q) + '" y="' + (r + q) + '" width="1" height="1"/>';
+  return s + '</svg>';
+}
+
+const BIN = '/data/adb/modules/wbsign/bin/wbsign.sh';
+// 执行层：主路径严格照旧包写法 k.exec(cmd) 单参数同步调用（已在本机验证可用）。
+// v1.0.1 的教训：多传一个 callback 参数会让部分容器切到回调分支且永不触发 → 全部命令悬死。
+// 这里只在单参数无任何返回时才退到回调风格，并把环境信息带进报错，便于定位容器类型。
+function envInfo(){
+  const kk=(typeof ksu!=='undefined'&&ksu)?ksu:((typeof window!=='undefined'&&window.apatch)?window.apatch:null);
+  return 'ksu='+(typeof ksu)+',exec='+(kk?typeof kk.exec:'-')+
+         ',apatch='+((typeof window!=='undefined'&&window.apatch)?typeof window.apatch.exec:'-');
+}
+function exec(cmd){
+  return new Promise((resolve)=>{
+    // ksu.exec 同步调用会阻塞渲染，先让「正在…」画出来再执行
+    setTimeout(()=>{
+      let settled=false;
+      const done=(r)=>{ if(!settled){settled=true; resolve(r);} };
+      const norm=(r)=>{
+        if(r==null) return {code:1,stdout:'',stderr:'执行层返回空结果'};
+        if(typeof r==='string') return {code:0,stdout:r,stderr:''};
+        if(typeof r==='object'){
+          let code=(typeof r.code==='number')?r.code:(typeof r.errno==='number'?r.errno:0);
+          let out=(r.stdout!=null)?r.stdout:(r.result!=null?r.result:'');
+          let err=(r.stderr!=null)?r.stderr:(r.err!=null?r.err:'');
+          if(Array.isArray(out)||(out&&typeof out==='object'&&typeof out.length==='number')){
+            try{ out=Array.from(out).map(x=>(typeof x==='number'?String.fromCharCode(x):String(x))).join(''); }
+            catch(e){ out=String(out); }
+          }
+          return {code:code,stdout:String(out||''),stderr:String(err||'')};
+        }
+        return {code:0,stdout:String(r),stderr:''};
+      };
+      try{
+        const k=(typeof ksu!=='undefined'&&ksu)?ksu:((typeof window!=='undefined'&&window.apatch)?window.apatch:null);
+        if(!k||typeof k.exec!=='function'){
+          done({code:1,stdout:'',stderr:'没有 shell 执行接口（'+envInfo()+'）'}); return;
+        }
+        let ret;
+        try{ ret=k.exec(cmd); }
+        catch(e){ done({code:1,stdout:'',stderr:'exec 调用异常: '+String(e)+'（'+envInfo()+'）'}); return; }
+        if(ret&&typeof ret.then==='function'){
+          ret.then(r=>done(norm(r))).catch(e=>done({code:1,stdout:'',stderr:String(e)}));
+        }else if(ret!==undefined&&ret!==null){
+          done(norm(ret));
+        }else{
+          // 单参数无返回，才尝试回调风格（部分容器需要）
+          try{
+            k.exec(cmd, (code,stdout,stderr)=>done({code:Number(code)||0,stdout:stdout||'',stderr:stderr||''}));
+            setTimeout(()=>{ if(!settled) done({code:1,stdout:'',stderr:'回调等待超时（20秒，'+envInfo()+'）'}); },20000);
+          }catch(e){ done({code:1,stdout:'',stderr:'exec 无返回且回调不可用: '+String(e)+'（'+envInfo()+'）'}); }
+        }
+      }catch(e){ done({code:1,stdout:'',stderr:String(e)+'（'+envInfo()+'）'}); }
+    },50);
+  });
+}
+function run(sub,arg){ return exec('sh '+BIN+' '+sub+(arg?' '+arg:'')); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2200); }
+function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function maskUid(u){ u=u||''; return u.length>10 ? u.slice(0,4)+'······'+u.slice(-4) : u; }
+function stateText(st){
+  if(!st) return '—';
+  return ({idle:'待派遣',traveling:'旅行中',arrived:'待领取'})[st]||st;
+}
+function travelLine(s){
+  const st=s.travel_state||'';
+  if(st==='traveling'){
+    const m=Math.floor((s.travel_remaining||0)/60);
+    return `${s.travel_location||'—'} · ${m} 分钟后到达`;
+  }
+  if(st==='arrived') return `${s.travel_location||'—'} · 待领取 ${s.travel_reward||0} 积分`;
+  if(st==='idle') return (s.travel_limit?'今日旅行已完成':'可派遣');
+  return '—';
+}
+
+function fmtUpd(t){
+  const n=Number(t||0); if(!n) return '未同步';
+  const d=new Date(n*1000); if(isNaN(d.getTime())) return '未同步';
+  const p=x=>String(x).padStart(2,'0');
+  return p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function shortId(s){ s=String(s||''); if(!s) return '未识别'; return s.length>9 ? s.slice(0,3)+'…'+s.slice(-6) : s; }
+async function loadAccounts(){
+  const box=document.getElementById('accList');
+  const r=await run('accounts');
+  let arr=[];
+  try{ arr=JSON.parse(r.stdout||'[]'); }catch(e){ box.innerHTML='<div class="empty">读取失败：'+esc(r.stderr)+'</div>'; return; }
+  if(!arr.length){ box.innerHTML='<div class="empty">还没有账号，点右上角「添加账号」<br>在 WorkBuddy App 登录即可识别</div>'; return; }
+
+  // 重复授权判定照旧在后台做，但不再把「身份」「凭据」短码摆到界面上（景工 11-28 要求）。
+  const byId={};
+  arr.forEach(a=>{ const k=a.ident||''; if(!k) return; (byId[k]=byId[k]||[]).push(a); });
+  const idGroups=Object.values(byId).filter(g=>g.length>1);
+  const byFp={};
+  arr.forEach(a=>{ const f=a.token_fp||''; if(!f) return; (byFp[f]=byFp[f]||[]).push(a); });
+  const fpGroups=Object.values(byFp).filter(g=>g.length>1);
+  idGroups.concat(fpGroups).forEach(g=>g.forEach(a=>{
+    const others=g.filter(x=>x!==a).map(x=>x.nickname).join('、');
+    a.dup_with=a.dup_with ? (a.dup_with+'、'+others) : others;
+  }));
+  // 身份、凭据都不同，但官方返回的数值一模一样 ⇒ 需要看官方原始返回才能定性
+  let sameData=false;
+  if(arr.length>1 && !idGroups.length && !fpGroups.length){
+    const sig=a=>{ const s=a.state||{};
+      return [s.credit_balance??s.total_credits,s.streak_days,s.today_earned,s.travel_state,s.buddy,s.travel_location].join('|'); };
+    sameData=arr.every(a=>!a.cache_stale) && arr.some(a=>((a.state||{}).updated||0)>0)
+             && arr.every(a=>sig(a)===sig(arr[0]));
+  }
+  const howto='要分成真正独立的两个账号：先在 <b>WorkBuddy App</b> 里退出当前账号、用另一个账号登录，再回到这里点对应卡片的「重新授权」（不用删除账号）。';
+  let warn='';
+  if(idGroups.length || fpGroups.length){
+    warn='<div class="dup-warn"><b>⚠️ 这两个账号仍是同一次授权</b><br>官方按账号身份返回数据，积分/签到/旅行必然完全相同，刷新多少次都不会分开。<br>'+howto+'</div>';
+  }else if(sameData){
+    warn='<div class="dup-warn"><b>⚠️ 两个账号显示的数值完全相同</b><br>billing 状态接口可能对两份授权返回同一份数据（与缓存无关，v1.4.2 已证伪 URL 缓存假设）。<b>到「设置 → 取数诊断」点一次</b>看确定结论；卡片下方的成长等级、稀有度、猫咪实例号是按各自账号返回的，可据此确认两张卡片确实对应两个人。<br>'+howto+'</div>';
+  }
+  box.innerHTML=warn+arr.map(a=>{
+    const s=a.state||{};
+    const stale=a.cache_stale===true;
+    const v=(x,d)=>stale?'—':esc(x??d??0);
+    const today=!stale&&(s.today_checked_in===true||s.today_checked_in==='true');
+    return `<div class="card">
+      <div class="card-head">
+        <div class="nick"><b>${esc(a.nickname)}</b><span class="tag">服务正常</span>
+          <span class="tag ${today?'today':'notoday'}">${stale?'待同步':(today?'今日已签到':'今日未签到')}</span>
+          <button class="mini danger del-btn" style="margin-left:auto" data-armed="0" title="删除账号（需点两次确认）" onclick="delAcc('${esc(a.uid)}',this)">删除</button></div>
+      </div>
+      <div class="uid">ID: <code>${esc(maskUid(a.uid))}</code>
+        <button class="mini" title="复制ID" onclick="copy('${esc(a.uid)}')">⧉</button>
+        <span class="upd">数据 ${stale?'已作废':fmtUpd(s.updated)}</span>
+        <button class="mini" title="为此账号重新扫码授权（换号用，不用删除）" onclick="reauthAcc('${esc(a.uid)}')">重新授权</button></div>
+      ${a.dup_with?`<div class="dup-card">⚠️ 与「${esc(a.dup_with)}」是<b>同一个 WorkBuddy 身份 / 同一份凭据</b>，官方按账号身份返回数据，所以这两张卡片的信息必然完全相同。<br>先在 WorkBuddy App 里退出当前账号、登录要换的账号，再点 <button class="mini danger" onclick="reauthAcc('${esc(a.uid)}')">重新授权</button> 就地换号（账号不会丢）。</div>`:''}
+      ${stale?'<div class="dup-card">这份缓存是换号前那份凭据查出来的，已作废不显示。点下方「刷新本账号」重新取数即可。</div>':''}
+      <div class="stats">
+        <div class="stat" title="官方状态接口 total_credits：账户当前可用积分余额，不是累计获得、也不是今日获得。若服务端该接口不按账号区分，两个账号会显示同一个值"><div class="k">积分余额</div><div class="v gold">${v(s.credit_balance??s.total_credits,0)}</div></div>
+        <div class="stat"><div class="k">今日获得</div><div class="v">${v(s.today_earned,0)}</div></div>
+        <div class="stat"><div class="k">连续签到</div><div class="v">${v(s.streak_days,0)}${stale?'':'天'}</div></div>
+      </div>
+      <div class="uid" style="margin-top:3px">
+        <span class="cred">成长 Lv${stale?'—':esc(s.level??0)} · 完成 ${stale?'—':esc(s.completed??0)}</span>
+        <span class="cred">稀有度 ${stale?'—':esc(s.rarity||'—')}</span>
+        <span class="cred">猫咪 #${stale?'—':esc(s.instance_id||'—')}</span>
+        <span class="upd">按账号返回</span>
+      </div>
+      ${s.error?`<div class="d" style="color:#b26a00;font-size:12px;margin-top:6px">状态同步失败：${esc(s.error)}</div>`:''}
+      <div class="travel">
+        <h4>🐱 猫猫旅行</h4>
+        <div class="tgrid">
+          <div><div class="k">猫咪</div><div class="v">${v(s.buddy||'—','—')}</div></div>
+          <div><div class="k">地点</div><div class="v">${v(s.travel_location||'—','—')}</div></div>
+          <div><div class="k">时间</div><div class="v">${stale?'—':esc(stateText(s.travel_state))}</div></div>
+          <div><div class="k">今日积分</div><div class="v">${v(s.travel_reward,0)}</div></div>
+        </div>
+        <div class="row"><span class="lbl">${stale?'缓存已作废，请刷新本账号':esc(travelLine(s))}</span>
+          <label class="sw-label">自动派遣
+            <label class="switch"><input type="checkbox" ${a.auto_travel!==false?'checked':''} onchange="toggle('${esc(a.uid)}','travel',this.checked)"><span class="slider"></span></label>
+          </label>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-blue" ${today?'disabled':''} onclick="one('checkin','${esc(a.uid)}')">${today?'已签到':'手动签到'}</button>
+        <button class="btn-ghost" onclick="showToday('${esc(a.uid)}')">今日获得</button>
+        <button class="btn-ghost" title="只刷新这一个账号，不影响其他账号" onclick="refreshOne('${esc(a.uid)}',this)">刷新本账号</button>
+        <label class="sw-label" style="margin-left:auto">自动签到
+          <label class="switch"><input type="checkbox" ${a.auto_checkin!==false?'checked':''} onchange="toggle('${esc(a.uid)}','checkin',this.checked)"><span class="slider"></span></label>
+        </label>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function drow(k,v){ return `<div class="row"><span>${esc(k)}</span><span>${esc(v===undefined||v===null||v===''?'—':v)}</span></div>`; }
+function showToday(uid){
+  document.getElementById('detailTitle').textContent='今日获得积分';
+  const body=document.getElementById('detailBody');
+  body.textContent='加载中…';
+  document.getElementById('detailModal').classList.add('on');
+  run('earn',uid).then(r=>{
+    let d={}; try{ d=JSON.parse(r.stdout||'{}'); }catch(e){}
+    if(d.ok===false){
+      body.innerHTML='<div class="d">查询失败：'+esc(d.error||'未知')+(d.curl?'（'+esc(d.curl)+'）':'')+(r.stderr?'（'+esc(r.stderr)+'）':'')+'</div>';
+      return;
+    }
+    const rc=(d.records&&d.records.data)||d.records||{};
+    const all=Array.isArray(rc.records)?rc.records:[];
+    const todayRecs=all.filter(x=>x&&x.travel_date===d.date);
+    const n=(v)=>Number(v||0);
+    let html='<div class="sum"><div class="n">'+n(d.earned_today)+'<small>积分</small></div>'+
+      '<div class="t">'+esc(d.date||'今日')+' 获得</div></div>';
+    html+=[
+      drow('签到获得', n(d.earned_checkin)+(d.today_checked_in?'':'（今日未签到）')),
+      drow('旅行获得', n(d.earned_travel)+(todayRecs.length?'（'+todayRecs.length+' 次出行）':'')),
+      drow('积分余额', d.credit_balance ?? d.credits_total)
+    ].join('');
+    html+='<div class="note">今日旅行明细</div>';
+    if(!todayRecs.length) html+='<div class="d">今日暂无旅行记录</div>';
+    todayRecs.forEach(rec=>{
+      const loc=(rec.location&&(rec.location.name||rec.location.code))||'未知地点';
+      html+='<div class="rec"><span>'+esc(loc)+'</span>　<span>+'+esc(rec.reward_credit)+' 积分</span></div>';
+    });
+    html+='<div class="note">口径：今日获得 = 签到积分（今日已签才计入）+ 今日旅行奖励（按 travel_date 汇总）。「积分余额」取自官方状态接口 total_credits，是账户当前可用余额，不是累计获得或今日获得。全部取自官方接口实时值。</div>';
+    body.innerHTML=html;
+  });
+}
+document.getElementById('detailClose').onclick=()=>document.getElementById('detailModal').classList.remove('on');
+async function one(sub,uid){ toast('执行中…'); const r=await run(sub,uid); toast((r.stdout||'完成').trim()); loadAccounts(); }
+// 不用 confirm()：管理器 WebView 普遍禁用原生 JS 对话框，confirm 不弹或返回 false
+// 会把删除直接挡掉（表现为「点 ✕ 没反应」）。改成纯页面内的两次点击确认。
+async function delAcc(uid,btn){
+  if(btn.dataset.armed!=='1'){
+    document.querySelectorAll('.del-btn').forEach(b=>{ b.dataset.armed='0'; b.textContent='删除'; });
+    btn.dataset.armed='1'; btn.textContent='再点确认';
+    clearTimeout(btn._t);
+    btn._t=setTimeout(()=>{ if(btn.dataset.armed==='1'){ btn.dataset.armed='0'; btn.textContent='删除'; } },6000);
+    return;
+  }
+  btn.dataset.armed='0'; btn.textContent='删除中…';
+  const r=await run('remove',uid); let d={}; try{d=JSON.parse(r.stdout||'{}');}catch(e){}
+  toast(d.ok?'账号已删除，需重新扫码添加':('删除失败：'+(d.error||r.stderr||'未知')));
+  loadAccounts(); loadService();
+}
+async function toggle(uid,key,on){ await run('toggle',uid+' '+key+' '+(on?1:0)); toast('已保存'); }
+function copy(t){ if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast('已复制')); }
+
+async function loadLogs(){ const r=await run('logs'); document.getElementById('logBox').textContent=r.stdout||'(暂无日志)'; }
+var timeTouched=false;
+async function loadService(){
+  const r=await run('status'); let s={}; let ok=false;
+  try{ s=JSON.parse(r.stdout||'{}'); ok=true; }catch(e){}
+  const badge=document.getElementById('svcBadge');
+  if(!ok||Object.keys(s).length===0){
+    badge.textContent='检查失败'; badge.className='badge off';
+    badge.title='页面加载时调用 status 命令检查守护进程';
+    document.getElementById('svcDetail').textContent=r.stderr||'status 命令无有效返回（请点执行层自检）';
+    return;
+  }
+  const on=!!(s.running===true||s.running==='true');
+  badge.textContent=on?'服务运行中':'服务未启动'; badge.className='badge'+(on?'':' off');
+  badge.title='检查项：守护进程 PID + 账号数 + 今日已签数 + 每日执行时间';
+  document.getElementById('svcDetail').textContent=`账号 ${s.accounts||0} 个 · 今日已签 ${s.checked||0} 个 · 每日 ${s.run_time||'08:00'} 执行`;
+  if(!timeTouched) document.getElementById('setRunTime').value=(s.run_time||'08:00');
+}
+
+// 导航
+document.querySelectorAll('nav div').forEach(d=>d.onclick=()=>{
+  document.querySelectorAll('nav div').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  d.classList.add('on'); document.getElementById('page-'+d.dataset.page).classList.add('on');
+  if(d.dataset.page==='logs') loadLogs();
+  if(d.dataset.page==='settings') loadService();
+});
+
+// 扫码加号：授权链接编码成二维码，WorkBuddy App 扫一扫
+let oauthState='', oauthReauth='';
+async function reauthAcc(uid){ await openOAuth(uid); }
+async function openOAuth(reauthUid){
+  oauthReauth=reauthUid||'';
+  document.getElementById('oauthModal').classList.add('on');
+  document.getElementById('oauthStep').textContent='正在获取授权二维码…';
+  document.getElementById('oauthDone').style.display='none';
+  document.getElementById('oauthQr').style.display='none';
+  document.getElementById('oauthLink').style.display='none';
+  const r=await run(oauthReauth?'reauth-url':'oauth-url', oauthReauth||undefined);
+  let d={}; try{d=JSON.parse(r.stdout||'{}');}catch(e){}
+  if(d.ok){
+    oauthState=d.state||'';
+    let qrOk=false;
+    try{
+      const M=qrMatrix(d.authUrl);
+      document.getElementById('oauthQrBox').innerHTML=qrSVG(M,190);
+      document.getElementById('oauthQr').style.display='block';
+      qrOk=true;
+    }catch(e){ /* 链接过长等异常：退回显示链接 */ }
+    const link=document.getElementById('oauthLink');
+    link.innerHTML=qrOk
+      ? '<a href="'+esc(d.authUrl)+'" target="_blank">扫不出来？点此打开授权页 →</a>'
+      : '<a href="'+esc(d.authUrl)+'" target="_blank">点此打开官方授权页 →</a>';
+    link.style.display='block';
+    document.getElementById('oauthStep').textContent=oauthReauth
+      ? '重新授权：请先在 App 里退出当前账号、登录要换的账号，再用 App 扫码'
+      : (qrOk?'加第二个账号前，请先在 App 里切换到另一个账号；然后用 App 扫码':'二维码生成失败，请在浏览器打开链接登录');
+    document.getElementById('oauthDone').style.display='inline-block';
+  }else{
+    const hint=d.error==='curl_perm'?'curl 无执行权限，请到设置页点「执行层自检」自动修复后再试 ':'';
+    document.getElementById('oauthStep').textContent=hint+'获取授权二维码失败：'+esc(d.error||r.stderr||'未知')+(d.curl?'（curl: '+esc(d.curl)+'）':'')+(r.stderr?'（'+esc(r.stderr)+'）':'');
+  }
+}
+document.getElementById('btnAdd').onclick=()=>openOAuth('');
+document.getElementById('oauthCancel').onclick=()=>{
+  oauthReauth=''; oauthState='';
+  document.getElementById('oauthModal').classList.remove('on');
+  document.getElementById('oauthQr').style.display='none';
+  document.getElementById('oauthQrBox').innerHTML='';
+};
+document.getElementById('oauthDone').onclick=async()=>{
+  toast('正在获取账号…');
+  const r=await run('oauth-poll',oauthState); let d={}; try{d=JSON.parse(r.stdout||'{}');}catch(e){}
+  if(d.ok){
+    document.getElementById('oauthModal').classList.remove('on');
+    toast((d.reauth?'已重新授权：':'已添加：')+d.nickname);
+    oauthReauth=''; oauthState='';
+    loadAccounts(); loadService(); doSync(null,true); return;
+  }
+  if(d.error==='same_identity'||d.error==='duplicate_token'){
+    document.getElementById('oauthStep').innerHTML=
+      '这次扫码拿到的仍是账号「<b>'+esc(d.nickname||'')+'</b>」<b>本人</b>'+
+      (d.by==='identity'?'（换了新 token，但身份码 '+esc(shortId(d.ident))+' 没变）':'（同一份登录凭据）')+
+      '，官方按账号身份返回数据，加进来只会又多一张一模一样的卡片。<br><br>'+
+      '<b>请先在 WorkBuddy App 里退出当前账号、用另一个账号登录</b>，再关闭弹窗重新点「'+(oauthReauth?'重新授权':'添加账号')+'」。';
+    oauthState=''; return;
+  }
+  // 终态拒绝：席位满/许可过期等，重试无效
+  if(d.error==='fatal'){ document.getElementById('oauthStep').textContent='授权被拒绝（'+(d.code||'')+'）：'+(d.msg||'许可类错误，重试无效'); return; }
+  // pending：账号信息落库中，可稍等再点；state 保留
+  if(d.error==='waiting'||d.error==='account_pending'){ toast('还没完成，请在浏览器确认后稍等再点'); return; }
+  toast('获取失败：'+(d.error||'未知')+'（'+(d.code||'')+'）');
+};
+
+function syncNote(t){ const el=document.getElementById('syncNote'); if(el) el.textContent=t||''; }
+async function pollSync(maxMs){
+  const t0=Date.now();
+  while(Date.now()-t0<maxMs){
+    await new Promise(r=>setTimeout(r,3000));
+    const s=await run('sync-status'); let d={}; try{d=JSON.parse(s.stdout||'{}');}catch(e){}
+    if(d.running===false) return true;
+  }
+  return false;
+}
+async function doSync(btn,quiet){
+  if(btn){ btn.disabled=true; btn.textContent='同步中…'; }
+  if(!quiet) syncNote('正在后台同步账户信息…');
+  const r=await run('sync-bg'); let d={}; try{d=JSON.parse(r.stdout||'{}');}catch(e){}
+  if(!d.ok){
+    if(!quiet){ syncNote('同步启动失败：'+(d.error||r.stderr||'未知')); toast('同步启动失败'); }
+    if(btn){ btn.disabled=false; btn.textContent='刷新'; }
+    return;
+  }
+  const ok=await pollSync(90000);
+  loadAccounts(); loadService();
+  if(!quiet){ syncNote(ok?'账户信息已更新':'同步超时，已刷新当前缓存（可查看运行日志）'); toast(ok?'账户信息已更新':'同步超时'); }
+  else syncNote('');
+  if(btn){ btn.disabled=false; btn.textContent='刷新'; }
+}
+// 单账号独立刷新：只查这一个账号、只写它自己的状态文件，绝不复用别人的缓存
+async function refreshOne(uid,btn){
+  if(btn){ btn.disabled=true; btn.textContent='刷新中…'; }
+  syncNote('正在单独刷新该账号（不影响其他账号）…');
+  const r=await run('refresh-bg',uid); let d={}; try{d=JSON.parse(r.stdout||'{}');}catch(e){}
+  if(!d.ok){
+    syncNote('单独刷新启动失败：'+(d.error||r.stderr||'未知')); toast('刷新失败');
+    if(btn){ btn.disabled=false; btn.textContent='刷新本账号'; }
+    return;
+  }
+  const ok=await pollSync(90000);
+  await loadAccounts();
+  syncNote(ok?'该账号数据已单独刷新':'刷新超时，请查看运行日志');
+  toast(ok?'已刷新本账号':'刷新超时');
+  if(btn){ btn.disabled=false; btn.textContent='刷新本账号'; }
+}
+document.getElementById('btnRefresh').onclick=()=>doSync(document.getElementById('btnRefresh'),false);
+document.getElementById('btnLogRefresh').onclick=loadLogs;
+document.getElementById('btnService').onclick=loadService;
+document.getElementById('btnStart').onclick=async()=>{
+  toast('启动中…');
+  const r=await run('start'); let d={}; try{d=JSON.parse(r.stdout||'{}');}catch(e){}
+  if(d.ok){ toast(d.status==='already'?('已在运行 pid '+d.pid):('已启动 pid '+d.pid)); }
+  else{ toast('启动失败：'+(d.error||'')+' '+(d.log||r.stderr||'')); }
+  loadService();
+};
+document.getElementById('btnExecTest').onclick=async()=>{
+  const el=document.getElementById('execDetail'); el.textContent='检测中…';
+  const r=await exec('echo WBSIGN_EXEC_OK');
+  const ok=(r.stdout||'').indexOf('WBSIGN_EXEC_OK')>=0;
+  if(!ok){ el.textContent='异常：'+(r.stderr||r.stdout||'无返回'); return; }
+  const c=await exec('sh '+BIN+' curlcheck');
+  el.textContent=(c.stdout||'').trim()||('curl 检测无返回 '+envInfo());
+};
+// 取数诊断 v1.4.2：字段指纹已剔除 requestId / msg 等请求级噪声（v1.4.1 因此把
+// 真实结论 ⑤ 误报成 ③）；并对照 OAuth 域与官方签到域，一次截图即可定性。
+async function runDiag(btn){
+  const box=document.getElementById('diagBox');
+  btn.disabled=true; btn.textContent='诊断中…';
+  box.style.display='block'; box.textContent='正在向官方接口取数（每账号 4 次只读请求）…';
+  const done=(t)=>{ box.textContent=t; btn.disabled=false; btn.textContent='诊断'; };
+  const r=await run('diag-bg'); let d={}; try{ d=JSON.parse(r.stdout||'{}'); }catch(e){}
+  if(!d.ok){ return done('诊断启动失败：'+(d.error||r.stderr||r.stdout||'未知')); }
+  let data=null;
+  for(let i=0;i<110;i++){
+    await new Promise(res=>setTimeout(res,2000));
+    const s=await run('diag-status');
+    let t; try{ t=JSON.parse(s.stdout||'[]'); }catch(e){ continue; }
+    if(Array.isArray(t)){ data=t; break; }
+    if(t&&t.running===false) break;
+  }
+  if(!data) return done('诊断超时或被中断，请查看运行日志后重试');
+  if(!data.length) return done('没有账号可诊断');
+  const n=data.length, first=data[0];
+  const allSame=k=>n>1 && data.every(x=>x[k]===first[k]);
+  const short=s=>String(s||'').slice(0,260)||'（无）';
+  // b_all = 模块实际取数通道（官方签到域）的「业务字段」指纹；
+  // c_all = OAuth 域对照；p_all / bi_all = 按 token 区分的成长档案 / 猫咪信息。
+  // 三者都已剔除 requestId / msg 等每次请求都变的噪声字段（v1.4.1 正是被它带偏）。
+  const domainDiff=data.some(x=>x.c_all!==x.b_all);
+  let head='';
+  if(allSame('fp')){
+    head='① 两个账号用的是同一份 token。\n服务端必然返回同一个人；请在 WorkBuddy App 里退出当前账号、用另一个账号登录后点「重新授权」。\n';
+  }else if(first.ident && allSame('ident')){
+    head='② 两个账号是同一个 WorkBuddy 身份（token 不同、身份码相同）。\n官方按身份返回数据，本地拆不开；请在 App 里退出当前账号、登录另一个账号后重新授权。\n';
+  }else if(!allSame('b_all')){
+    head='③ 两个账号在签到域上的状态响应已经不同 —— 取数按账号区分生效。\n下面「状态(签到域)」两行的数字字段应不同；若卡片数字仍相同，才是本地渲染问题，把这段发回定位。\n';
+  }else if(domainDiff){
+    head='④ 两个域名的状态响应不同，但两个账号在签到域上仍拿到同一份数据。\n说明域名不是根因；模块已固定走官方签到域 www.codebuddy.cn，问题在服务端该接口本身（见 ⑤ 的判定依据）。\n';
+  }else if(!allSame('p_all')||!allSame('bi_all')){
+    head='⑤ 状态接口对两份授权返回同一份数据，但成长档案 / 猫咪信息能区分 —— 结论确定。\n'
+       + '排除项：不是缓存（原 URL 与加唯一参数返回一致）、不是同一个账号（成长 Lv、instance_id、稀有度都不同）、也不是本地取数或字段解析错误（4100 / 41 / 100 是服务端原样返回的数字）。\n'
+       + '定性：服务端在 billing/meter/checkin-activity-status 上不按这两份 token 区分用户。官方所有脚本的「积分余额」都只来自这一个接口，没有第二个按账号区分的余额来源可换，本地代码无法把一份返回值拆成两份。\n'
+       + 'v1.4.2 已做：① 状态接口改走官方签到域 www.codebuddy.cn（官方 workbuddy_checkin.py / buddy_station.py / rt_auth.py 的签到域依据），config.json 的 checkin_domain=auto 可回滚；② 卡片新增成长等级、稀有度、猫咪实例号等确实按各自账号返回的字段；③ 关掉已证伪的 URL 缓存击穿。\n';
+  }else{
+    head='⑥ 四个接口对两份授权返回的都是同一份数据。\n服务端把这两份授权当成同一个用户；请在 WorkBuddy App 里退出当前账号、用另一个账号登录后点「重新授权」。\n';
+  }
+  let out='⚠️ 结论：'+head+'\n';
+  data.forEach((x,i)=>{
+    out+='【账号 '+(i+1)+'】'+short(x.uid)+'\n'
+       + '凭据 '+(x.cred||'—')+' · 身份 '+(x.ident||'未识别')+'\n'
+       + '状态(OAuth域 '+short(x.c_domain)+') '+x.c_bytes+'B  '+short(x.c_fields)+'\n'
+       + '状态(签到域 '+short(x.b_domain)+'，实际取数) '+x.b_bytes+'B  '+short(x.b_fields)+'\n'
+       + '域名对照：'+(x.c_all===x.b_all?'两个域名返回相同':'两个域名返回不同')+'\n'
+       + '成长档案 '+x.p_bytes+'B  '+short(x.p_all)+'\n'
+       + '猫咪信息 '+x.bi_bytes+'B  '+short(x.bi_all)+'\n'
+       + '用户标识：'+(x.ids||'（无）')+'\n\n';
+  });
+  out+='说明：字段指纹已剔除 requestId / msg 等请求级噪声；字符串只显示长度与首尾各 1 字，不含任何凭据明文；诊断只读，不签到、不派旅行。';
+  return done(out);
+}
+document.getElementById('btnDiag').onclick=()=>runDiag(document.getElementById('btnDiag'));
+document.getElementById('btnSaveTime').onclick=async()=>{
+  const t=document.getElementById('setRunTime').value||'08:00';
+  await run('config','run_time '+t);
+  toast('执行时间已设为 '+t+'，签到与猫猫旅行同轮执行');
+  loadService();
+};
+document.getElementById('btnRunNow').onclick=async()=>{
+  const btn=document.getElementById('btnRunNow');
+  if(btn.disabled) return;
+  btn.disabled=true; btn.textContent='已启动';
+  // 关键：不再直接 await run('run')。ksu.exec 是同步阻塞调用，整轮跑完前 UI 会冻结。
+  // 改为后台启动 + 轮询日志标记，命令本身立即返回。
+  const r=await run('run-bg'); let d={}; try{d=JSON.parse(r.stdout||'{}');}catch(e){}
+  if(!d.ok){ toast('启动失败：'+(r.stderr||'未知')); btn.disabled=false; btn.textContent='执行'; return; }
+  toast('已转入后台执行，页面可继续操作');
+  const mark=d.mark||'';
+  let done=false;
+  for(let i=0;i<30;i++){
+    await new Promise(res=>setTimeout(res,2000));
+    const lr=await run('logs');
+    const lines=(lr.stdout||'').split('\n');
+    const at=mark?lines.findIndex(x=>x.indexOf(mark)>=0):-1;
+    if(at>=0 && lines.slice(at+1).some(x=>x.indexOf('本轮完成')>=0)){ done=true; break; }
+  }
+  btn.disabled=false; btn.textContent='执行';
+  toast(done?'后台执行完成':'后台仍在执行，稍后点「刷新日志」查看');
+  loadAccounts(); loadLogs(); loadService();
+};
+document.getElementById('setCheckin').onchange=async function(){
+  await run('config','checkin_enabled '+(this.checked?'true':'false')); toast('签到开关已保存');
+};
+document.getElementById('setTravel').onchange=async function(){
+  await run('config','travel_enabled '+(this.checked?'true':'false')); toast('旅行开关已保存');
+};
+
+loadAccounts(); loadService();
+// 打开页面自动后台同步一次：以前只读本地缓存，刷入新版后账户信息看起来「没更新」
+doSync(null,true);
+</script>
+</body>
+</html>

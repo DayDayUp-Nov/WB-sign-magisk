@@ -1,0 +1,7 @@
+#!/bin/sh
+# 仅用于本地 mock：绕开 Git Bash 沙箱对 date 的包装，避免 fork 排队拖死测试
+case "$1" in
+  '+%Y-%m-%d') printf '2026-11-28\n' ;;
+  '+%Y-%m-%d %H:%M:%S') printf '2026-11-28 12:00:00\n' ;;
+  *) printf '1795840000\n' ;;
+esac
